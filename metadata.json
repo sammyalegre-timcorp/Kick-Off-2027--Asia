@@ -1,0 +1,6 @@
+{
+  "name": "Asian Expo 2027 Deck",
+  "description": "Kick-Off 2027 theme proposal presentation: Setting Sail Across Asia — Unity in Diversity, featuring program flow, Laro ng Lahi transition, 8 national costume spotlights, themed games, and PowerPoint export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
