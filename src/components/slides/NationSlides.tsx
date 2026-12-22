@@ -1,5 +1,5 @@
 import { Play } from 'lucide-react';
-import { NATIONS, type NationDelegation } from '../../data/deckData';
+import { INTRO_VIDEO_REELS, NATIONS, type NationDelegation } from '../../data/deckData';
 import { CornerFretwork, HankoSeal } from '../AsianFestivalDecor';
 import { CostumePortrait } from '../CostumePortrait';
 
@@ -281,6 +281,9 @@ export function SlideNationDetail({
               {onOpenVideo && (
                 <button
                   type="button"
+                  data-export-link={
+                    INTRO_VIDEO_REELS.find((v) => v.id === nation.id)?.youtubeUrl ?? ''
+                  }
                   onClick={() => onOpenVideo(nation.id)}
                   className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#1B0D11] bg-[#F0C764] hover:bg-[#FAD986] px-2.5 py-0.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >

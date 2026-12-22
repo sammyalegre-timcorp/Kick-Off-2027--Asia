@@ -65,9 +65,9 @@ export function ExportModal({
                   PowerPoint (.pptx)
                 </h3>
                 <p className="text-xs leading-relaxed text-[#4B3B31] mt-2">
-                  Captures every slide at 1920×1080 Full HD—preserving exact fonts, Seigaiha wave
-                  patterns, corner fretwork, hanko seals, and all 16 costumes verbatim plus speaker
-                  notes.
+                  Captures every slide at 1920×1080 Full HD with the banderitas &amp; lantern
+                  banners, embedded fonts, all 16 pre-cropped costume photos, clickable YouTube
+                  intro links, and any loaded MP4 clips plus speaker notes.
                 </p>
               </div>
               <button
@@ -96,9 +96,9 @@ export function ExportModal({
                   Canva Deck (.pptx)
                 </h3>
                 <p className="text-xs leading-relaxed text-[#DCEBE7] mt-2">
-                  Native editable text boxes, colors, program table, clickable YouTube intro links,
-                  and separate cropped women’s &amp; men’s costume photos ready to customize in
-                  Canva.
+                  Editable text, banderitas &amp; wave banners, all 16 separate cropped costume
+                  photos, clickable YouTube intro links, and loaded MP4 clips. Canva may substitute
+                  custom web fonts when editing text.
                 </p>
               </div>
               <button

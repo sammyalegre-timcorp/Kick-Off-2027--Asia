@@ -6,6 +6,7 @@ import {
 } from '../../data/deckData';
 import { CornerFretwork, FloatingPetals } from '../AsianFestivalDecor';
 import { CostumePortrait } from '../CostumePortrait';
+import { useExportImages } from '../ExportImageContext';
 
 interface SlideIntroVideosProps {
   onOpenVideo?: (videoId: string) => void;
@@ -20,8 +21,11 @@ export function SlideIntroVideos({
   onOpenVideo = () => {},
   attachedVideos = {},
 }: SlideIntroVideosProps) {
+  const exportAssets = useExportImages();
   const featured = INTRO_VIDEO_REELS[0]; // Philippines callback
   const nations = INTRO_VIDEO_REELS.slice(1); // 8 Asian countries
+  const featuredSrc =
+    exportAssets && exportAssets.voyageData ? exportAssets.voyageData : featured.imageSrc;
 
   const renderCard = (v: IntroVideoRef) => {
     const hasClip = Boolean(attachedVideos[v.id]);
@@ -29,6 +33,7 @@ export function SlideIntroVideos({
       <button
         key={v.id}
         type="button"
+        data-export-link={v.youtubeUrl}
         onClick={() => onOpenVideo(v.id)}
         className="group relative aspect-video w-full overflow-hidden border border-[#D4A23A]/65 hover:border-[#F0C764] bg-[#241016] text-left transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#F0C764]"
       >
@@ -85,6 +90,7 @@ export function SlideIntroVideos({
 
         <a
           href={COMPILATION_YOUTUBE_URL}
+          data-export-link={COMPILATION_YOUTUBE_URL}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold bg-[#E8B84B] hover:bg-[#F5CE71] text-[#1B0D11] transition-colors whitespace-nowrap shrink-0"
@@ -99,11 +105,12 @@ export function SlideIntroVideos({
         {/* Left Featured Lead: Philippines */}
         <button
           type="button"
+          data-export-link={featured.youtubeUrl}
           onClick={() => onOpenVideo(featured.id)}
           className="col-span-4 group relative overflow-hidden border-2 border-[#F0C764] bg-[#1D0D13] text-left transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#F0C764] flex flex-col justify-between p-5"
         >
           <img
-            src={featured.imageSrc}
+            src={featuredSrc}
             alt="Philippines voyage bridge reference"
             referrerPolicy="no-referrer"
             className="absolute inset-0 w-full h-full object-cover opacity-55 group-hover:scale-[1.03] transition-transform duration-300"

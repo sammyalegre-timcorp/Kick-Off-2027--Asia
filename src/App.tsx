@@ -27,6 +27,7 @@ export default function App() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [activeVideoId, setActiveVideoId] = useState<string | null>(null);
   const [attachedVideos, setAttachedVideos] = useState<Record<string, string>>({});
+  const [attachedFiles, setAttachedFiles] = useState<Record<string, File>>({});
   const [exportingMode, setExportingMode] = useState<'exact' | 'canva' | null>(null);
   const [exportProgress, setExportProgress] = useState<{ current: number; total: number } | null>(
     null
@@ -57,6 +58,7 @@ export default function App() {
       if (prev[id]) URL.revokeObjectURL(prev[id]);
       return { ...prev, [id]: objectUrl };
     });
+    setAttachedFiles((prev) => ({ ...prev, [id]: file }));
   }, []);
 
   const goTo = useCallback((slide: number) => {
@@ -134,7 +136,7 @@ export default function App() {
     try {
       await exportProposalPptx((current, total) => {
         setExportProgress({ current, total });
-      });
+      }, attachedFiles);
     } catch {
       setExportError('Exact PPTX export failed. Please try again.');
     } finally {
@@ -150,7 +152,7 @@ export default function App() {
     try {
       await exportCanvaEditablePptx((current, total) => {
         setExportProgress({ current, total });
-      });
+      }, attachedFiles);
     } catch {
       setExportError('Canva export failed. Please try again.');
     } finally {

@@ -8,6 +8,7 @@ import {
   THEMED_GAMES,
 } from '../../data/deckData';
 import { CornerFretwork, FloatingPetals, HankoSeal } from '../AsianFestivalDecor';
+import { useExportImages } from '../ExportImageContext';
 
 function SafeBackdrop({
   src,
@@ -19,8 +20,18 @@ function SafeBackdrop({
   className?: string;
 }) {
   const [failed, setFailed] = useState(false);
+  const exportAssets = useExportImages();
 
-  if (failed) {
+  let resolvedSrc = src;
+  if (exportAssets) {
+    if (src === DECK_IMAGES.heroExpo && exportAssets.heroData) {
+      resolvedSrc = exportAssets.heroData;
+    } else if (src === DECK_IMAGES.voyageBridge && exportAssets.voyageData) {
+      resolvedSrc = exportAssets.voyageData;
+    }
+  }
+
+  if (failed && resolvedSrc === src) {
     return (
       <div
         className={`w-full h-full bg-gradient-to-br from-[#3A0E14] via-[#1C1728] to-[#0E1C2E] ${className}`}
@@ -31,7 +42,7 @@ function SafeBackdrop({
 
   return (
     <img
-      src={src}
+      src={resolvedSrc}
       alt={alt}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
