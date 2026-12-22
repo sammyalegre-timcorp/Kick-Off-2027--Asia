@@ -7,13 +7,23 @@ import {
   Grid3X3,
   Maximize2,
   Minimize2,
+  Pencil,
 } from 'lucide-react';
 import { LanternGarland } from './components/AsianFestivalDecor';
+import { DeckContentProvider } from './components/DeckContentContext';
 import { ExportModal } from './components/ExportModal';
 import { IntroVideoModal } from './components/IntroVideoModal';
+import { SlideEditorDrawer } from './components/SlideEditorDrawer';
 import { SlideOverviewModal } from './components/SlideOverviewModal';
 import { SlideRenderer } from './components/SlideRenderer';
-import { INTRO_VIDEO_REELS, NAV_SECTIONS, SLIDES } from './data/deckData';
+import {
+  clearDeckContent,
+  createDefaultDeckContent,
+  loadDeckContent,
+  saveDeckContent,
+  type DeckContent,
+} from './data/deckContent';
+import { NAV_SECTIONS, SLIDES } from './data/deckData';
 import { exportCanvaEditablePptx } from './utils/canvaExport';
 import { exportProposalPptx } from './utils/pptxExport';
 
@@ -21,9 +31,11 @@ const TOTAL_SLIDES = SLIDES.length;
 
 export default function App() {
   const [currentSlide, setCurrentSlide] = useState(1);
+  const [deck, setDeck] = useState<DeckContent>(() => loadDeckContent());
   const [showOverview, setShowOverview] = useState(false);
   const [showExport, setShowExport] = useState(false);
   const [showNotes, setShowNotes] = useState(false);
+  const [showEditor, setShowEditor] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [activeVideoId, setActiveVideoId] = useState<string | null>(null);
   const [attachedVideos, setAttachedVideos] = useState<Record<string, string>>({});
@@ -37,6 +49,10 @@ export default function App() {
   const attachedRef = useRef<Record<string, string>>({});
 
   useEffect(() => {
+    saveDeckContent(deck);
+  }, [deck]);
+
+  useEffect(() => {
     attachedRef.current = attachedVideos;
   }, [attachedVideos]);
 
@@ -47,10 +63,20 @@ export default function App() {
     };
   }, []);
 
-  const activeMeta = SLIDES[currentSlide - 1] ?? SLIDES[0];
+  const baseMeta = SLIDES[currentSlide - 1] ?? SLIDES[0];
+  const activeMeta = {
+    ...baseMeta,
+    shortTitle: deck.slidesMeta[currentSlide]?.shortTitle ?? baseMeta.shortTitle,
+    speakerNotes: deck.slidesMeta[currentSlide]?.speakerNotes ?? baseMeta.speakerNotes,
+  };
   const activeVideo = activeVideoId
-    ? INTRO_VIDEO_REELS.find((v) => v.id === activeVideoId) ?? null
+    ? deck.introVideos.reels.find((v) => v.id === activeVideoId) ?? null
     : null;
+
+  const handleResetAllContent = useCallback(() => {
+    clearDeckContent();
+    setDeck(createDefaultDeckContent());
+  }, []);
 
   const handleAttachVideo = useCallback((id: string, file: File) => {
     const objectUrl = URL.createObjectURL(file);
@@ -94,13 +120,14 @@ export default function App() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) return;
 
       if (e.key === 'Escape') {
         if (exportingMode) return;
         if (showExport) setShowExport(false);
         else if (activeVideoId) setActiveVideoId(null);
         else if (showOverview) setShowOverview(false);
+        else if (showEditor) setShowEditor(false);
         else if (showNotes) setShowNotes(false);
         return;
       }
@@ -115,6 +142,8 @@ export default function App() {
         goPrev();
       } else if (e.key.toLowerCase() === 'g') {
         setShowOverview(true);
+      } else if (e.key.toLowerCase() === 'e') {
+        setShowEditor((prev) => !prev);
       } else if (e.key.toLowerCase() === 'n') {
         setShowNotes((prev) => !prev);
       } else if (e.key.toLowerCase() === 'f') {
@@ -127,16 +156,20 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeVideoId, exportingMode, goNext, goPrev, goTo, showExport, showNotes, showOverview, toggleFullscreen]);
+  }, [activeVideoId, exportingMode, goNext, goPrev, goTo, showEditor, showExport, showNotes, showOverview, toggleFullscreen]);
 
   const handleExportExact = async () => {
     setExportError(null);
     setExportingMode('exact');
     setExportProgress({ current: 1, total: TOTAL_SLIDES });
     try {
-      await exportProposalPptx((current, total) => {
-        setExportProgress({ current, total });
-      }, attachedFiles);
+      await exportProposalPptx(
+        (current, total) => {
+          setExportProgress({ current, total });
+        },
+        attachedFiles,
+        deck
+      );
     } catch {
       setExportError('Exact PPTX export failed. Please try again.');
     } finally {
@@ -150,9 +183,13 @@ export default function App() {
     setExportingMode('canva');
     setExportProgress({ current: 1, total: TOTAL_SLIDES });
     try {
-      await exportCanvaEditablePptx((current, total) => {
-        setExportProgress({ current, total });
-      }, attachedFiles);
+      await exportCanvaEditablePptx(
+        (current, total) => {
+          setExportProgress({ current, total });
+        },
+        attachedFiles,
+        deck
+      );
     } catch {
       setExportError('Canva export failed. Please try again.');
     } finally {
@@ -164,10 +201,11 @@ export default function App() {
   const progressPct = (currentSlide / TOTAL_SLIDES) * 100;
 
   return (
-    <div
-      ref={stageRef}
-      className="h-screen w-screen overflow-hidden flex flex-col bg-asian-hall text-[#FDF6E7] relative"
-    >
+    <DeckContentProvider value={deck}>
+      <div
+        ref={stageRef}
+        className="h-screen w-screen overflow-hidden flex flex-col bg-asian-hall text-[#FDF6E7] relative"
+      >
       {/* Top Bar — Strict 3-zone contract styled in Imperial Lacquer & Gold */}
       {!isFullscreen && (
         <header className="relative z-30 flex items-center justify-between gap-8 px-6 lg:px-10 h-15 shrink-0 border-b border-[#D4A23A]/35 bg-[#1B0D11]/95 backdrop-blur-[2px]">
@@ -218,69 +256,81 @@ export default function App() {
         </header>
       )}
 
-      {/* Main 16:9 Slide Stage framed by swaying overhead banderitas & lanterns */}
-      <main
-        className={`flex-1 min-h-0 flex flex-col items-center justify-center relative ${
-          isFullscreen ? 'px-2 pb-2 pt-0' : 'px-4 pb-3 pt-0 lg:px-10 lg:pb-4'
-        }`}
-      >
-        <div className="w-full shrink-0 -mb-2 z-20">
-          <LanternGarland compact={isFullscreen} />
-        </div>
-
-        <div
-          className={`relative w-full flex-1 min-h-0 flex items-center justify-center ${
-            isFullscreen ? 'max-w-[1440px]' : 'max-w-[1140px]'
+      {/* Main Workspace: 16:9 Slide Stage + Optional Slide Editor Drawer */}
+      <div className="flex-1 min-h-0 flex relative overflow-hidden">
+        <main
+          className={`flex-1 min-w-0 min-h-0 flex flex-col items-center justify-center relative ${
+            isFullscreen ? 'px-2 pb-2 pt-0' : 'px-4 pb-3 pt-0 lg:px-8 lg:pb-4'
           }`}
         >
-          <div className="w-full aspect-video max-h-full relative overflow-hidden border-2 border-[#D4A23A]/75 shadow-[0_18px_50px_rgba(0,0,0,0.55)] bg-[#FDF6E7]">
-            <div key={currentSlide} className="w-full h-full animate-slide-enter">
-              <SlideRenderer
-                slideNumber={currentSlide}
-                onJump={goTo}
-                onOpenVideo={(id) => setActiveVideoId(id)}
-                attachedVideos={attachedVideos}
-              />
-            </div>
+          <div className="w-full shrink-0 -mb-2 z-20">
+            <LanternGarland compact={isFullscreen} />
           </div>
 
-          <button
-            type="button"
-            onClick={goPrev}
-            disabled={currentSlide === 1}
-            aria-label="Previous slide"
-            className="hidden xl:flex absolute -left-12 top-1/2 -translate-y-1/2 w-10 h-10 items-center justify-center text-[#E8B84B] hover:text-[#FDF6E7] transition-colors cursor-pointer disabled:opacity-20 disabled:cursor-default"
-          >
-            <ChevronLeft className="w-6 h-6" strokeWidth={1.6} />
-          </button>
-
-          <button
-            type="button"
-            onClick={goNext}
-            disabled={currentSlide === TOTAL_SLIDES}
-            aria-label="Next slide"
-            className="hidden xl:flex absolute -right-12 top-1/2 -translate-y-1/2 w-10 h-10 items-center justify-center text-[#E8B84B] hover:text-[#FDF6E7] transition-colors cursor-pointer disabled:opacity-20 disabled:cursor-default"
-          >
-            <ChevronRight className="w-6 h-6" strokeWidth={1.6} />
-          </button>
-        </div>
-
-        {exportError && (
           <div
-            role="alert"
-            className="absolute top-14 right-6 z-30 bg-[#9E1B20] text-[#FDF6E7] border border-[#F0C764]/60 text-xs px-4 py-2.5 flex items-center gap-3"
+            className={`relative w-full flex-1 min-h-0 flex items-center justify-center ${
+              isFullscreen ? 'max-w-[1440px]' : showEditor ? 'max-w-[960px]' : 'max-w-[1140px]'
+            }`}
           >
-            <span>{exportError}</span>
+            <div className="w-full aspect-video max-h-full relative overflow-hidden border-2 border-[#D4A23A]/75 shadow-[0_18px_50px_rgba(0,0,0,0.55)] bg-[#FDF6E7]">
+              <div key={currentSlide} className="w-full h-full animate-slide-enter">
+                <SlideRenderer
+                  slideNumber={currentSlide}
+                  onJump={goTo}
+                  onOpenVideo={(id) => setActiveVideoId(id)}
+                  attachedVideos={attachedVideos}
+                />
+              </div>
+            </div>
+
             <button
               type="button"
-              onClick={() => setExportError(null)}
-              className="underline cursor-pointer"
+              onClick={goPrev}
+              disabled={currentSlide === 1}
+              aria-label="Previous slide"
+              className="hidden xl:flex absolute -left-10 top-1/2 -translate-y-1/2 w-9 h-9 items-center justify-center text-[#E8B84B] hover:text-[#FDF6E7] transition-colors cursor-pointer disabled:opacity-20 disabled:cursor-default"
             >
-              Dismiss
+              <ChevronLeft className="w-6 h-6" strokeWidth={1.6} />
+            </button>
+
+            <button
+              type="button"
+              onClick={goNext}
+              disabled={currentSlide === TOTAL_SLIDES}
+              aria-label="Next slide"
+              className="hidden xl:flex absolute -right-10 top-1/2 -translate-y-1/2 w-9 h-9 items-center justify-center text-[#E8B84B] hover:text-[#FDF6E7] transition-colors cursor-pointer disabled:opacity-20 disabled:cursor-default"
+            >
+              <ChevronRight className="w-6 h-6" strokeWidth={1.6} />
             </button>
           </div>
+
+          {exportError && (
+            <div
+              role="alert"
+              className="absolute top-14 right-6 z-30 bg-[#9E1B20] text-[#FDF6E7] border border-[#F0C764]/60 text-xs px-4 py-2.5 flex items-center gap-3"
+            >
+              <span>{exportError}</span>
+              <button
+                type="button"
+                onClick={() => setExportError(null)}
+                className="underline cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+        </main>
+
+        {showEditor && !isFullscreen && (
+          <SlideEditorDrawer
+            slideNumber={currentSlide}
+            deck={deck}
+            onChange={setDeck}
+            onResetAll={handleResetAllContent}
+            onClose={() => setShowEditor(false)}
+          />
         )}
-      </main>
+      </div>
 
       {/* Collapsible Speaker Notes Drawer */}
       {showNotes && (
@@ -360,6 +410,18 @@ export default function App() {
           <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <button
               type="button"
+              onClick={() => setShowEditor((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                showEditor
+                  ? 'bg-[#8E1B1E] text-[#FDF6E7]'
+                  : 'hover:bg-white/10 text-[#F4E7CC]'
+              }`}
+            >
+              <Pencil className="w-3.5 h-3.5 text-[#F0C764]" strokeWidth={1.75} />
+              <span>Edit</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setShowOverview(true)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium hover:bg-white/10 text-[#F4E7CC] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
@@ -426,6 +488,7 @@ export default function App() {
           onClose={() => setActiveVideoId(null)}
         />
       )}
-    </div>
+      </div>
+    </DeckContentProvider>
   );
 }

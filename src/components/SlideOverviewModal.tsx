@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
-import { DECK_IMAGES, NATIONS, SLIDES } from '../data/deckData';
+import { DECK_IMAGES, SLIDES } from '../data/deckData';
 import { CostumePortrait } from './CostumePortrait';
+import { useDeckContent } from './DeckContentContext';
 
 interface SlideOverviewModalProps {
   currentSlide: number;
@@ -13,6 +14,7 @@ export function SlideOverviewModal({
   onSelect,
   onClose,
 }: SlideOverviewModalProps) {
+  const deck = useDeckContent();
   return (
     <div
       className="fixed inset-0 z-50 bg-[#12080B]/85 backdrop-blur-[2px] flex items-center justify-center p-6"
@@ -46,7 +48,8 @@ export function SlideOverviewModal({
 
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 p-6 overflow-y-auto bg-asian-hall">
           {SLIDES.map((s) => {
-            const nation = NATIONS.find((n) => n.slideNumber === s.number);
+            const nation = deck.nations.find((n) => n.slideNumber === s.number);
+            const title = deck.slidesMeta[s.number]?.shortTitle ?? s.shortTitle;
             const isActive = s.number === currentSlide;
             const isDark = s.number === 1 || s.number === 3 || s.number === 7 || s.number === 20;
 
@@ -116,7 +119,7 @@ export function SlideOverviewModal({
                         {String(s.number).padStart(2, '0')}
                       </span>
                       <span className="font-display text-xs font-semibold text-[#1F1714] leading-tight">
-                        {s.shortTitle}
+                        {title}
                       </span>
                     </div>
                   )}
@@ -124,7 +127,7 @@ export function SlideOverviewModal({
                   {(s.number === 1 || s.number === 3 || s.number === 7 || s.number === 20) && (
                     <div className="absolute inset-0 p-2 flex flex-col justify-end">
                       <span className="font-display text-[11px] font-semibold text-[#F0C764] leading-tight">
-                        {s.shortTitle}
+                        {title}
                       </span>
                     </div>
                   )}
@@ -136,7 +139,7 @@ export function SlideOverviewModal({
                       isActive ? 'font-semibold text-[#F0C764]' : 'text-[#EFE3CE]'
                     }`}
                   >
-                    {s.shortTitle}
+                    {title}
                   </span>
                   <span className="text-[#D4A23A] tabular-nums shrink-0">
                     {String(s.number).padStart(2, '0')}

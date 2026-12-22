@@ -2,9 +2,11 @@ import { toJpeg } from 'html-to-image';
 import PptxGenJS from 'pptxgenjs';
 import { createRoot } from 'react-dom/client';
 import { createElement } from 'react';
+import { DeckContentProvider } from '../components/DeckContentContext';
 import { ExportImageProvider } from '../components/ExportImageContext';
 import { SlideRenderer } from '../components/SlideRenderer';
-import { INTRO_VIDEO_REELS, SLIDES } from '../data/deckData';
+import { createDefaultDeckContent, type DeckContent } from '../data/deckContent';
+import { SLIDES } from '../data/deckData';
 import { loadExportAssetBundle } from './exportAssets';
 
 const CAPTURE_WIDTH = 1280;
@@ -75,7 +77,8 @@ interface LinkHotspot {
  */
 export async function exportProposalPptx(
   onProgress?: (current: number, total: number) => void,
-  attachedFiles: Record<string, File> = {}
+  attachedFiles: Record<string, File> = {},
+  deck: DeckContent = createDefaultDeckContent()
 ): Promise<void> {
   if ('fonts' in document) {
     await document.fonts.ready;
@@ -118,10 +121,13 @@ export async function exportProposalPptx(
 
       root.render(
         createElement(
-          ExportImageProvider,
-          { value: bundle },
+          DeckContentProvider,
+          { value: deck },
           createElement(
-            'div',
+            ExportImageProvider,
+            { value: bundle },
+            createElement(
+              'div',
             {
               style: {
                 width: `${CAPTURE_WIDTH}px`,
@@ -185,6 +191,7 @@ export async function exportProposalPptx(
                   },
                 })
               : null
+            )
           )
         )
       );
@@ -241,13 +248,14 @@ export async function exportProposalPptx(
         });
       }
 
-      if (meta.speakerNotes) {
-        slide.addNotes(meta.speakerNotes);
+      const notes = deck.slidesMeta[meta.number]?.speakerNotes ?? meta.speakerNotes;
+      if (notes) {
+        slide.addNotes(notes);
       }
 
       // If Slide 07 finished and the user loaded local MP4/WebM video clips, embed playable slides
       if (meta.number === 7) {
-        for (const reel of INTRO_VIDEO_REELS) {
+        for (const reel of deck.introVideos.reels) {
           const file = attachedFiles[reel.id];
           if (!file || file.size > MAX_EMBED_VIDEO_BYTES) continue;
           try {

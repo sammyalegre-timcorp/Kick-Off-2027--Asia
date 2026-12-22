@@ -1,10 +1,12 @@
 import { Play } from 'lucide-react';
-import { INTRO_VIDEO_REELS, NATIONS, type NationDelegation } from '../../data/deckData';
+import type { NationDelegation } from '../../data/deckData';
 import { CornerFretwork, HankoSeal } from '../AsianFestivalDecor';
 import { CostumePortrait } from '../CostumePortrait';
+import { useDeckContent } from '../DeckContentContext';
 
 /* ── SLIDE 07: ALL 8 DELEGATIONS INTERACTIVE GALLERY (WOMEN & MEN) ───────── */
 export function SlideNationsGallery({ onJump }: { onJump: (slide: number) => void }) {
+  const { nationsGallery, nations } = useDeckContent();
   return (
     <div className="relative w-full h-full bg-silk-slide text-[#1F1714] p-7 lg:p-9 flex flex-col justify-between overflow-hidden">
       <CornerFretwork tone="crimson" />
@@ -14,18 +16,18 @@ export function SlideNationsGallery({ onJump }: { onJump: (slide: number) => voi
           <HankoSeal label="06" />
           <div>
             <p className="text-[11px] text-[#8E1B1E] font-medium">
-              Participating Delegations · Women’s &amp; Men’s Attire
+              {nationsGallery.kicker}
             </p>
             <h2 className="font-display text-[clamp(1.7rem,2.5vw,2.25rem)] leading-tight font-semibold text-[#1F1714]">
-              Eight Nations, Sixteen National Costumes
+              {nationsGallery.heading}
             </h2>
           </div>
         </div>
-        <p className="text-xs text-[#665347]">Click any nation to open its entrance spotlight</p>
+        <p className="text-xs text-[#665347]">{nationsGallery.subtitle}</p>
       </div>
 
       <div className="grid grid-cols-4 gap-x-4 gap-y-4 my-auto py-2 relative z-10">
-        {NATIONS.map((nation) => (
+        {nations.map((nation) => (
           <button
             key={nation.id}
             type="button"
@@ -71,8 +73,8 @@ export function SlideNationsGallery({ onJump }: { onJump: (slide: number) => voi
       </div>
 
       <div className="flex items-center justify-between text-[11px] text-[#665347] pt-1 relative z-10">
-        <span>East Asia · South Asia · Southeast Asia · Central Asia</span>
-        <span>Slides 09 – 16 show full Women’s &amp; Men’s attire references &amp; Miss Universe lines</span>
+        <span>{nationsGallery.footerLeft}</span>
+        <span>{nationsGallery.footerRight}</span>
       </div>
 
       <div className="absolute inset-x-0 bottom-0 h-2.5 bg-wave-trim pointer-events-none opacity-65" />
@@ -144,6 +146,7 @@ export function SlideNationDetail({
   onJump: (slide: number) => void;
   onOpenVideo?: (videoId: string) => void;
 }) {
+  const { introVideos } = useDeckContent();
   const theme = ACCENT_THEME[nation.id] ?? ACCENT_THEME.china;
 
   return (
@@ -282,7 +285,7 @@ export function SlideNationDetail({
                 <button
                   type="button"
                   data-export-link={
-                    INTRO_VIDEO_REELS.find((v) => v.id === nation.id)?.youtubeUrl ?? ''
+                    introVideos.reels.find((v) => v.id === nation.id)?.youtubeUrl ?? ''
                   }
                   onClick={() => onOpenVideo(nation.id)}
                   className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#1B0D11] bg-[#F0C764] hover:bg-[#FAD986] px-2.5 py-0.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"

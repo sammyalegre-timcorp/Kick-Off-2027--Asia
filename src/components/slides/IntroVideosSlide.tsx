@@ -1,11 +1,8 @@
 import { ExternalLink, Play } from 'lucide-react';
-import {
-  COMPILATION_YOUTUBE_URL,
-  INTRO_VIDEO_REELS,
-  type IntroVideoRef,
-} from '../../data/deckData';
+import type { IntroVideoRef } from '../../data/deckData';
 import { CornerFretwork, FloatingPetals } from '../AsianFestivalDecor';
 import { CostumePortrait } from '../CostumePortrait';
+import { useDeckContent } from '../DeckContentContext';
 import { useExportImages } from '../ExportImageContext';
 
 interface SlideIntroVideosProps {
@@ -22,8 +19,9 @@ export function SlideIntroVideos({
   attachedVideos = {},
 }: SlideIntroVideosProps) {
   const exportAssets = useExportImages();
-  const featured = INTRO_VIDEO_REELS[0]; // Philippines callback
-  const nations = INTRO_VIDEO_REELS.slice(1); // 8 Asian countries
+  const { introVideos } = useDeckContent();
+  const featured = introVideos.reels[0]; // Philippines callback
+  const nations = introVideos.reels.slice(1); // 8 Asian countries
   const featuredSrc =
     exportAssets && exportAssets.voyageData ? exportAssets.voyageData : featured.imageSrc;
 
@@ -81,21 +79,21 @@ export function SlideIntroVideos({
       <div className="relative z-10 flex items-end justify-between gap-4 border-b border-[#D4A23A]/45 pb-2.5">
         <div>
           <p className="text-[11px] tracking-[0.12em] text-[#F0C764]">
-            06 · Stage Reference Reel · Click Any Card to Preview or Load Video
+            {introVideos.kicker}
           </p>
           <h2 className="font-display text-[clamp(1.75rem,2.7vw,2.35rem)] leading-tight font-semibold text-[#FFF9EE] mt-0.5">
-            Miss Universe Country Introductions
+            {introVideos.heading}
           </h2>
         </div>
 
         <a
-          href={COMPILATION_YOUTUBE_URL}
-          data-export-link={COMPILATION_YOUTUBE_URL}
+          href={introVideos.compilationUrl}
+          data-export-link={introVideos.compilationUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold bg-[#E8B84B] hover:bg-[#F5CE71] text-[#1B0D11] transition-colors whitespace-nowrap shrink-0"
         >
-          <span>Full Compilation on YouTube</span>
+          <span>{introVideos.compilationLabel}</span>
           <ExternalLink className="w-3.5 h-3.5" strokeWidth={2} />
         </a>
       </div>
@@ -150,8 +148,8 @@ export function SlideIntroVideos({
 
       {/* Footer note */}
       <div className="relative z-10 flex items-center justify-between text-[11px] text-[#DECDA9] pt-1">
-        <span>Tip: Load downloaded MP4 clips inside any card for seamless offline playback on event day.</span>
-        <span>9 intro references · 100% stage-ready cues</span>
+        <span>{introVideos.footerLeft}</span>
+        <span>{introVideos.footerRight}</span>
       </div>
 
       <div className="absolute inset-x-0 bottom-0 h-2.5 bg-wave-trim pointer-events-none opacity-65" />

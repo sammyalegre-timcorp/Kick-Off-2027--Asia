@@ -1,4 +1,4 @@
-import { NATIONS } from '../data/deckData';
+import { useDeckContent } from './DeckContentContext';
 import { SlideIntroVideos } from './slides/IntroVideosSlide';
 import {
   SlideAwarding,
@@ -31,6 +31,8 @@ export function SlideRenderer({
   onOpenVideo,
   attachedVideos,
 }: SlideRendererProps) {
+  const deck = useDeckContent();
+
   switch (slideNumber) {
     case 1:
       return <SlideCover onJump={onJump} />;
@@ -57,7 +59,7 @@ export function SlideRenderer({
     case 20:
       return <SlideClosing onJump={onJump} />;
     default: {
-      const nation = NATIONS.find((n) => n.slideNumber === slideNumber);
+      const nation = deck.nations.find((n) => n.slideNumber === slideNumber);
       return nation ? (
         <SlideNationDetail nation={nation} onJump={onJump} onOpenVideo={onOpenVideo} />
       ) : (
